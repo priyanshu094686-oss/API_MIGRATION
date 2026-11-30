@@ -68,6 +68,7 @@ class DetectedCall(BaseModel):
     end_line_number: int = 0
     call_type: str  # function_call | attribute_call | import | class_instantiation
     old_api: str
+    new_api: Optional[str] = None
     suggested_new_api: Optional[str] = None
     param_changes: Dict[str, str] = Field(default_factory=dict)
     containing_function: Optional[str] = None

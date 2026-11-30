@@ -119,8 +119,14 @@ def load_demo_repository(db: Session = Depends(get_db)):
     tree = build_file_tree(dest_dir)
     py_count = sum(1 for item in tree if item["is_python"])
 
-    changelog_file = dest_dir / "CHANGELOG.md"
-    changelog_text = changelog_file.read_text(encoding="utf-8") if changelog_file.exists() else ""
+    changelog_yaml = dest_dir / "changelog.yaml"
+    changelog_md = dest_dir / "CHANGELOG.md"
+    if changelog_yaml.exists():
+        changelog_text = changelog_yaml.read_text(encoding="utf-8")
+    elif changelog_md.exists():
+        changelog_text = changelog_md.read_text(encoding="utf-8")
+    else:
+        changelog_text = ""
 
     record = RepositoryRecord(
         id=repo_id,

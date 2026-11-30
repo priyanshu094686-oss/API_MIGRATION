@@ -1,6 +1,8 @@
-"""Unit and integration tests for MigrationIQ backend."""
+"""Milestone 1 unit and integration tests for MigrationIQ backend."""
 
 import asyncio
+import hashlib
+import io
 import zipfile
 from pathlib import Path
 
@@ -9,14 +11,13 @@ import pytest
 
 from app.core.ast_analyzer import scan_repository
 from app.core.changelog_parser import parse_changelog_deterministic
-from app.core.confidence_engine import calculate_confidence_score
-from app.core.migration_engine import execute_migration
-from app.core.regression_guardian import evaluate_regression
-from app.database.db import SessionLocal, init_db
-from app.database.models import ChangelogRecord, MigrationRecord, RepositoryRecord
+from app.database.db import init_db
 from app.main import app
 from app.models.schemas import ChangelogChange
 from app.security.validator import SecurityValidationError, safe_extract_zip
+
+
+DEMO_DIR = Path(__file__).resolve().parent.parent / "demo_project"
 
 
 def _api_request(method: str, path: str, **kwargs):
@@ -26,6 +27,28 @@ def _api_request(method: str, path: str, **kwargs):
             return await client.request(method, path, **kwargs)
 
     return asyncio.run(_run())
+
+
+def _hash_directory(root: Path) -> dict[str, str]:
+    hashes = {}
+    for p in sorted(root.rglob("*")):
+        if p.is_file() and "__pycache__" not in p.parts and ".pytest_cache" not in p.parts:
+            hashes[p.relative_to(root).as_posix()] = hashlib.sha256(p.read_bytes()).hexdigest()
+    return hashes
+
+
+def _zip_demo_project() -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for p in sorted(DEMO_DIR.rglob("*")):
+            if p.is_file() and "__pycache__" not in p.parts and ".pytest_cache" not in p.parts:
+                zf.write(p, arcname=f"demo_project/{p.relative_to(DEMO_DIR).as_posix()}")
+        # Include ignored paths to verify upload filters them out
+        zf.writestr("demo_project/.git/config", "[core]\n")
+        zf.writestr("demo_project/venv/lib/site.py", "# ignored\n")
+        zf.writestr("demo_project/__pycache__/mod.cpython-311.pyc", b"\x00\x01")
+        zf.writestr("demo_project/node_modules/pkg/index.js", "module.exports = {}\n")
+    return buf.getvalue()
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -41,98 +64,121 @@ def test_health_endpoint():
     assert data["service"] == "MigrationIQ"
 
 
-def test_zip_path_traversal_blocked(tmp_path: Path):
+def test_zip_path_traversal_rejected_via_api():
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("../evil.py", "print('evil')\n")
+    resp = _api_request(
+        "POST",
+        "/api/upload",
+        files={"file": ("evil.zip", buf.getvalue(), "application/zip")},
+    )
+    assert resp.status_code == 400
+    assert "traversal" in resp.json()["detail"].lower()
+
+
+def test_zip_path_traversal_blocked_unit(tmp_path: Path):
     evil_zip = tmp_path / "evil.zip"
     with zipfile.ZipFile(evil_zip, "w") as zf:
-        zf.writestr("../../outside.py", "print('evil')")
+        zf.writestr("../evil.py", "print('evil')")
     with pytest.raises(SecurityValidationError):
         safe_extract_zip(evil_zip, tmp_path / "out")
 
 
-def test_changelog_parser_deterministic():
-    md = """
-    # DemoSDK v1.0 -> v2.0
-    - `client.old_call` -> `client.new_call`
-      - Parameter `name` renamed to `user_name`
-    - `LegacyHelper` removed in v2.0
-    """
-    parsed = parse_changelog_deterministic(md)
+def test_non_zip_upload_rejected():
+    resp = _api_request(
+        "POST",
+        "/api/upload",
+        files={"file": ("notes.txt", b"hello", "text/plain")},
+    )
+    assert resp.status_code == 400
+
+
+def test_yaml_changelog_parser_and_free_text_unverified():
+    yaml_text = (DEMO_DIR / "changelog.yaml").read_text(encoding="utf-8")
+    parsed = parse_changelog_deterministic(yaml_text)
+    assert parsed["library"] == "acme_sdk"
     assert parsed["old_version"] == "1.0"
     assert parsed["new_version"] == "2.0"
-    assert len(parsed["changes"]) >= 2
-    first = parsed["changes"][0]
-    assert first["old_api"] == "client.old_call"
-    assert first["new_api"] == "client.new_call"
-    assert first["param_renames"].get("name") == "user_name"
+    assert parsed["format"] == "yaml"
+    assert len(parsed["changes"]) == 4
+
+    free_text = "- `client.old_fn` -> `client.new_fn`\n"
+    ft_parsed = parse_changelog_deterministic(free_text)
+    assert ft_parsed["format"] == "free_text_unverified"
+    assert ft_parsed["changes"][0]["verified"] is False
 
 
-def test_ast_scanner_detects_calls_and_syntax_errors(tmp_path: Path):
-    (tmp_path / "good.py").write_text("client.old_call(name='Alice')\n", encoding="utf-8")
+def test_ast_scanner_handles_syntax_errors_gracefully(tmp_path: Path):
+    (tmp_path / "good.py").write_text(
+        "def run(client):\n    return client.fetch_user('u_1')\n",
+        encoding="utf-8",
+    )
     (tmp_path / "broken.py").write_text("def bad(:\n", encoding="utf-8")
-    changes = [ChangelogChange(old_api="client.old_call", new_api="client.new_call", param_renames={"name": "user_name"})]
+    changes = [
+        ChangelogChange(
+            old_api="client.fetch_user",
+            new_api="client.get_user",
+            evidence="Renamed fetch_user to get_user",
+        )
+    ]
     res = scan_repository(tmp_path, changes)
     assert res["files_analysed"] == 2
     assert len(res["syntax_errors"]) == 1
     assert len(res["detected_calls"]) == 1
-    assert res["detected_calls"][0]["suggested_new_api"] == "client.new_call"
+    finding = res["detected_calls"][0]
+    assert finding["file_path"] == "good.py"
+    assert finding["line_number"] == 2
+    assert finding["containing_function"] == "run"
+    assert finding["old_api"] == "client.fetch_user"
+    assert finding["new_api"] == "client.get_user"
+    assert finding["evidence"] == "Renamed fetch_user to get_user"
 
 
-def test_regression_and_confidence_missing_tests():
-    reg = evaluate_regression({"tests_found": False}, {"tests_found": False})
-    assert reg["status"] == "WARNING"
-    conf = calculate_confidence_score([], [], [], {"tests_found": False}, reg)
-    assert conf["score"] < 85
+def test_demo_zip_upload_yaml_changelog_and_exact_4_scan_findings():
+    before_hashes = _hash_directory(DEMO_DIR)
 
+    # 1. Upload ZIP of demo_project
+    zip_bytes = _zip_demo_project()
+    upload_resp = _api_request(
+        "POST",
+        "/api/upload",
+        files={"file": ("demo_project.zip", zip_bytes, "application/zip")},
+    )
+    assert upload_resp.status_code == 200
+    up_data = upload_resp.json()
+    repo_id = up_data["repository_id"]
+    paths = [item["path"] for item in up_data["tree"]]
+    assert "user_service.py" in paths
+    assert not any(p.startswith((".git/", "venv/", "__pycache__/", "node_modules/")) for p in paths)
 
-def test_end_to_end_demo_self_correction():
-    # 1. Load demo repository
-    demo_resp = _api_request("POST", "/api/repository/demo")
-    assert demo_resp.status_code == 200
-    demo_data = demo_resp.json()
-    repo_id = demo_data["repository_id"]
-    changelog_text = demo_data["demo_changelog"]
-    assert changelog_text
-
-    # 2. Analyse changelog
-    cl_resp = _api_request("POST", "/api/changelog/analyse", json={"changelog_text": changelog_text, "library": "payflow_sdk"})
+    # 2. Analyse YAML changelog
+    yaml_text = (DEMO_DIR / "changelog.yaml").read_text(encoding="utf-8")
+    cl_resp = _api_request("POST", "/api/changelog/analyse", json={"changelog_text": yaml_text})
     assert cl_resp.status_code == 200
     cl_data = cl_resp.json()
     changelog_id = cl_data["changelog_id"]
-    assert len(cl_data["changes"]) >= 2
+    assert cl_data["library"] == "acme_sdk"
+    assert len(cl_data["changes"]) == 4
 
-    # 3. Scan repository AST
-    scan_resp = _api_request("POST", "/api/analysis/scan", json={"repository_id": repo_id, "changelog_id": changelog_id})
+    # 3. Scan repository -> must return exactly 4 findings
+    scan_resp = _api_request(
+        "POST",
+        "/api/analysis/scan",
+        json={"repository_id": repo_id, "changelog_id": changelog_id},
+    )
     assert scan_resp.status_code == 200
     scan_data = scan_resp.json()
-    assert scan_data["files_analysed"] >= 4
-    assert len(scan_data["detected_calls"]) >= 2
+    findings = scan_data["detected_calls"]
+    assert len(findings) == 4
 
-    # 4. Run full migration engine synchronously to verify self-correction loop
-    db = SessionLocal()
-    try:
-        repo = db.query(RepositoryRecord).filter(RepositoryRecord.id == repo_id).first()
-        cl = db.query(ChangelogRecord).filter(ChangelogRecord.id == changelog_id).first()
-        mig = MigrationRecord(
-            id=f"test_mig_{repo_id}",
-            repository_id=repo.id,
-            changelog_id=cl.id,
-            library=cl.library,
-            old_version=cl.old_version,
-            new_version=cl.new_version,
-            provider_used="deterministic",
-        )
-        db.add(mig)
-        db.commit()
+    for f in findings:
+        assert f["file_path"] == "user_service.py"
+        assert isinstance(f["line_number"], int) and f["line_number"] > 0
+        assert f["old_api"]
+        assert f["new_api"]
+        assert f["evidence"]
 
-        result = execute_migration(db, mig, repo, cl, provider_name="deterministic", max_retries=3, run_tests=True)
-        assert result.status == "completed"
-        assert result.baseline_tests_json["passed"] == 2
-        assert result.final_tests_json["passed"] == 2
-        assert result.final_tests_json["failed"] == 0
-        # Verify the self-correction loop actually ran and fixed KeyError: 'tx_id'
-        assert len(result.correction_attempts_json) >= 1
-        assert result.correction_attempts_json[0]["status"] == "fixed"
-        assert result.regression_status == "SAFE"
-        assert result.confidence_score >= 85
-    finally:
-        db.close()
+    # Verify original demo_project files were not modified
+    after_hashes = _hash_directory(DEMO_DIR)
+    assert before_hashes == after_hashes

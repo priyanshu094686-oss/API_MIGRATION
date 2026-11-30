@@ -1,0 +1,33 @@
+library: acme_sdk
+old_version: "1.0"
+new_version: "2.0"
+changes:
+  - old_api: acme_sdk.utils.parse
+    new_api: acme_sdk.helpers.parse
+    change_type: import_changed
+    breaking: true
+    description: "Moved parse helper from acme_sdk.utils to acme_sdk.helpers."
+    evidence: "from acme_sdk.utils import parse -> from acme_sdk.helpers import parse"
+
+  - old_api: client.fetch_user
+    new_api: client.get_user
+    change_type: renamed
+    breaking: true
+    description: "Renamed AcmeClient.fetch_user to AcmeClient.get_user."
+    evidence: "client.fetch_user(...) -> client.get_user(...)"
+
+  - old_api: client.create_profile
+    new_api: client.create_profile
+    change_type: parameter_changed
+    breaking: true
+    description: "Renamed keyword parameter name to user_name in create_profile."
+    evidence: "client.create_profile(name='x') -> client.create_profile(user_name='x')"
+    param_renames:
+      name: user_name
+
+  - old_api: client.get_user
+    new_api: client.get_user
+    change_type: return_type_changed
+    breaking: true
+    description: "get_user now returns a dict {'id': ..., 'email': ...} instead of a (id, email) tuple."
+    evidence: "get_user now returns a dict instead of a tuple"

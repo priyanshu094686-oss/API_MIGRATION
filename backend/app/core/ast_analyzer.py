@@ -35,10 +35,12 @@ class _ASTFileVisitor(ast.NodeVisitor):
         e = min(len(self.source_lines), end_line)
         return "\n".join(self.source_lines[s:e])
 
-    def _match_change(self, symbol: str) -> Optional[ChangelogChange]:
+    def _match_change(self, symbol: str, is_import: bool = False) -> Optional[ChangelogChange]:
         if not symbol:
             return None
         for ch in self.changes:
+            if not is_import and ch.change_type == "import_changed":
+                continue
             if symbol == ch.old_api:
                 return ch
             # Match trailing method/attribute (e.g., client.old_method matches self.client.old_method or sdk.old_method)
@@ -66,7 +68,7 @@ class _ASTFileVisitor(ast.NodeVisitor):
     def visit_Import(self, node: ast.Import) -> None:
         for alias in node.names:
             self.imports.append(alias.name)
-            ch = self._match_change(alias.name)
+            ch = self._match_change(alias.name, is_import=True)
             if ch:
                 self.detected.append(
                     DetectedCall(
@@ -77,6 +79,7 @@ class _ASTFileVisitor(ast.NodeVisitor):
                         end_line_number=getattr(node, "end_lineno", node.lineno),
                         call_type="import",
                         old_api=ch.old_api,
+                        new_api=ch.new_api,
                         suggested_new_api=ch.new_api,
                         containing_function=self._func_stack[-1] if self._func_stack else None,
                         containing_class=self._class_stack[-1] if self._class_stack else None,
@@ -95,7 +98,11 @@ class _ASTFileVisitor(ast.NodeVisitor):
         for alias in node.names:
             full_name = f"{mod}.{alias.name}" if mod else alias.name
             self.imports.append(full_name)
-            ch = self._match_change(full_name) or self._match_change(mod) or self._match_change(alias.name)
+            ch = (
+                self._match_change(full_name, is_import=True)
+                or self._match_change(mod, is_import=True)
+                or self._match_change(alias.name, is_import=True)
+            )
             if ch:
                 self.detected.append(
                     DetectedCall(
@@ -106,6 +113,7 @@ class _ASTFileVisitor(ast.NodeVisitor):
                         end_line_number=getattr(node, "end_lineno", node.lineno),
                         call_type="import",
                         old_api=ch.old_api,
+                        new_api=ch.new_api,
                         suggested_new_api=ch.new_api,
                         containing_function=self._func_stack[-1] if self._func_stack else None,
                         containing_class=self._class_stack[-1] if self._class_stack else None,
@@ -138,6 +146,7 @@ class _ASTFileVisitor(ast.NodeVisitor):
                     end_line_number=getattr(node, "end_lineno", node.lineno),
                     call_type=call_type,
                     old_api=dotted or ch.old_api,
+                    new_api=ch.new_api,
                     suggested_new_api=ch.new_api,
                     param_changes=param_changes or dict(ch.param_renames),
                     containing_function=self._func_stack[-1] if self._func_stack else None,

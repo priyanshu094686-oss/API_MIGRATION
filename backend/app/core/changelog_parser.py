@@ -1,21 +1,74 @@
-"""Changelog parser supporting deterministic Markdown/text extraction and optional LLM enrichment."""
+"""Changelog parser supporting structured YAML (no-LLM path) and optional LLM enrichment."""
 
 import re
 from typing import Any, Dict, List, Optional, Tuple
 import httpx
+import yaml
 
 from app.llm.base_provider import BaseProvider
 from app.models.schemas import ChangelogChange
 
 
 def fetch_doc_url(url: str, timeout: int = 10) -> str:
-    """Fetch plain text or markdown from a documentation URL safely."""
+    """Fetch plain text or YAML from a documentation URL safely."""
     if not url.startswith(("http://", "https://")):
         raise ValueError("Documentation URL must start with http:// or https://")
     with httpx.Client(timeout=timeout, follow_redirects=True) as client:
         resp = client.get(url)
         resp.raise_for_status()
         return resp.text[:100_000]
+
+
+def parse_yaml_changelog(
+    text: str,
+    library: Optional[str] = None,
+    old_version: Optional[str] = None,
+    new_version: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    """Parse a structured YAML changelog (library, old_version, new_version, changes)."""
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError:
+        return None
+
+    if not isinstance(data, dict) or "changes" not in data or not isinstance(data["changes"], list):
+        return None
+
+    lib = str(data.get("library") or library or "unknown")
+    old_v = str(data["old_version"]) if data.get("old_version") is not None else old_version
+    new_v = str(data["new_version"]) if data.get("new_version") is not None else new_version
+
+    changes: List[ChangelogChange] = []
+    for item in data["changes"]:
+        if not isinstance(item, dict) or not item.get("old_api"):
+            continue
+        param_renames = item.get("param_renames") or {}
+        if not isinstance(param_renames, dict):
+            param_renames = {}
+
+        evidence = str(item.get("evidence") or "")
+        changes.append(
+            ChangelogChange(
+                old_api=str(item["old_api"]),
+                new_api=str(item["new_api"]) if item.get("new_api") is not None else None,
+                change_type=str(item.get("change_type") or "renamed"),
+                breaking=bool(item.get("breaking", True)),
+                description=str(item.get("description") or ""),
+                evidence=evidence,
+                param_renames={str(k): str(v) for k, v in param_renames.items()},
+                verified=bool(evidence),
+                confidence=1.0 if evidence else 0.7,
+            )
+        )
+
+    return {
+        "library": lib,
+        "old_version": old_v,
+        "new_version": new_v,
+        "changes": [c.model_dump() for c in changes],
+        "format": "yaml",
+        "summary": f"Parsed {len(changes)} structured YAML change(s) for {lib}.",
+    }
 
 
 def _detect_library_and_versions(text: str, library: Optional[str], old_ver: Optional[str], new_ver: Optional[str]) -> Tuple[str, Optional[str], Optional[str]]:
@@ -41,13 +94,13 @@ def parse_changelog_deterministic(
     new_version: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
-    Deterministically parse structured API migration rules from changelog text.
-    Supports patterns like:
-    - `old_api` -> `new_api`
-    - `old_api` renamed to `new_api` / replaced by `new_api`
-    - Parameter `old_param` renamed to `new_param`
-    - `old_api` removed
+    Parse YAML changelog first (canonical no-LLM path).
+    If input is free-text/Markdown without an LLM, extract rules and label them unverified.
     """
+    yaml_parsed = parse_yaml_changelog(text, library, old_version, new_version)
+    if yaml_parsed is not None:
+        return yaml_parsed
+
     lib, old_v, new_v = _detect_library_and_versions(text, library, old_version, new_version)
     changes: List[ChangelogChange] = []
     seen_keys = set()
@@ -58,21 +111,17 @@ def parse_changelog_deterministic(
         if not line:
             continue
 
-        # Collect nearby context for evidence
         evidence_lines = [lines[i].strip() for i in range(max(0, idx), min(len(lines), idx + 3)) if lines[i].strip()]
         evidence = " ".join(evidence_lines)
 
-        # Pattern 1: `old_api` -> `new_api` or old_api -> new_api (optionally with param notes)
         arrow_match = re.search(
             r"`?([A-Za-z_][A-Za-z0-9_\.]*)`?\s*(?:->|→|=>)\s*`?([A-Za-z_][A-Za-z0-9_\.]*)`?",
             line,
         )
         if arrow_match:
             old_api, new_api = arrow_match.group(1), arrow_match.group(2)
-            # Ignore version arrows like 1.0 -> 2.0 or v1.0 -> v2.0
             if not re.match(r"^v?\d+\.\d+", old_api, re.IGNORECASE) and old_api != new_api:
                 param_renames: Dict[str, str] = {}
-                # Check same line and next 2 lines for parameter renames
                 block = "\n".join(lines[idx : min(len(lines), idx + 4)])
                 for pm in re.finditer(
                     r"(?:param(?:eter)?|arg(?:ument)?)\s+`?([A-Za-z_][A-Za-z0-9_]*)`?\s*(?:->|→|renamed to|changed to|to)\s*`?([A-Za-z_][A-Za-z0-9_]*)`?",
@@ -94,41 +143,15 @@ def parse_changelog_deterministic(
                             new_api=new_api,
                             change_type=change_type,
                             breaking=True,
-                            description=line.lstrip("-*# ").strip(),
+                            description=f"[unverified free-text] {line.lstrip('-*# ').strip()}",
                             evidence=evidence,
                             param_renames=param_renames,
-                            verified=True,
-                            confidence=0.95,
+                            verified=False,
+                            confidence=0.6,
                         )
                     )
                 continue
 
-        # Pattern 2: `old_api` renamed to / replaced with / deprecated in favor of `new_api`
-        rel_match = re.search(
-            r"`([A-Za-z_][A-Za-z0-9_\.]*)`\s+(?:was\s+|is\s+)?(?:renamed\s+to|replaced\s+(?:by|with)|deprecated\s+in\s+favor\s+of|migrated\s+to)\s+`([A-Za-z_][A-Za-z0-9_\.]*)`",
-            line,
-            re.IGNORECASE,
-        )
-        if rel_match:
-            old_api, new_api = rel_match.group(1), rel_match.group(2)
-            key = (old_api, new_api)
-            if key not in seen_keys:
-                seen_keys.add(key)
-                changes.append(
-                    ChangelogChange(
-                        old_api=old_api,
-                        new_api=new_api,
-                        change_type="renamed",
-                        breaking=True,
-                        description=line.lstrip("-*# ").strip(),
-                        evidence=evidence,
-                        verified=True,
-                        confidence=0.95,
-                    )
-                )
-            continue
-
-        # Pattern 3: `old_api` removed / deleted
         rem_match = re.search(
             r"`([A-Za-z_][A-Za-z0-9_\.]*)`\s+(?:was\s+|has\s+been\s+)?(?:removed|deleted)",
             line,
@@ -145,10 +168,10 @@ def parse_changelog_deterministic(
                         new_api=None,
                         change_type="removed",
                         breaking=True,
-                        description=line.lstrip("-*# ").strip(),
+                        description=f"[unverified free-text] {line.lstrip('-*# ').strip()}",
                         evidence=evidence,
-                        verified=True,
-                        confidence=0.9,
+                        verified=False,
+                        confidence=0.6,
                     )
                 )
 
@@ -157,7 +180,8 @@ def parse_changelog_deterministic(
         "old_version": old_v,
         "new_version": new_v,
         "changes": [c.model_dump() for c in changes],
-        "summary": f"Extracted {len(changes)} documented API change(s) for {lib}.",
+        "format": "free_text_unverified",
+        "summary": f"Extracted {len(changes)} unverified free-text change(s) for {lib}.",
     }
 
 
@@ -168,10 +192,10 @@ def analyse_changelog(
     new_version: Optional[str] = None,
     provider: Optional[BaseProvider] = None,
 ) -> Dict[str, Any]:
-    """Parse changelog deterministically and optionally enrich with an LLM provider."""
+    """Parse YAML changelog deterministically, or free-text with optional LLM."""
     base = parse_changelog_deterministic(text, library, old_version, new_version)
 
-    if provider is not None:
+    if base.get("format") != "yaml" and provider is not None:
         try:
             prompt = (
                 "Extract breaking API changes from this changelog. "
@@ -180,7 +204,7 @@ def analyse_changelog(
             )
             schema_hint = (
                 '{"library": "str", "old_version": "str|null", "new_version": "str|null", '
-                '"changes": [{"old_api": "str", "new_api": "str|null", "change_type": "renamed|removed|parameter_changed|import_changed|behavioral", '
+                '"changes": [{"old_api": "str", "new_api": "str|null", "change_type": "renamed|removed|parameter_changed|import_changed|return_type_changed", '
                 '"breaking": true, "description": "str", "evidence": "exact quote", "param_renames": {"old": "new"}}]}'
             )
             llm_result = provider.generate_structured(prompt, schema_hint=schema_hint)
@@ -197,15 +221,14 @@ def analyse_changelog(
                         new_api=item.get("new_api"),
                         change_type=item.get("change_type", "renamed"),
                         breaking=bool(item.get("breaking", True)),
-                        description=item.get("description", ""),
-                        evidence=evidence or "AI-extracted from changelog",
+                        description=item.get("description", "") if verified else f"unverified AI suggestion: {item.get('description', '')}",
+                        evidence=evidence or "unverified AI suggestion",
                         param_renames=item.get("param_renames") or {},
                         verified=verified,
-                        confidence=0.85 if verified else 0.55,
+                        confidence=0.85 if verified else 0.5,
                     ).model_dump()
                 )
         except Exception:
-            # Deterministic result remains intact if LLM fails
             pass
 
     return base

@@ -1,25 +1,30 @@
 # MigrationIQ — The Self-Healing API Migration Agent
 
-> **"Don't just update outdated code. Understand the impact, migrate intelligently, test automatically and prove the safety of every change."**
+MigrationIQ reads an API changelog and a Python repository, detects deprecated API calls using Python's `ast` module, generates `LibCST` patches, runs `pytest` in a Docker sandbox, self-corrects failures (max 3 attempts), and outputs a diff and migration report.
 
-MigrationIQ is a full-stack AI-powered API migration platform that reads API changelogs and Python repositories, detects deprecated API calls using Python's `ast` module, generates formatting-preserving patches with `LibCST` (and optional LLMs: Gemini, Groq, Ollama), runs `pytest` in an isolated workspace, **autonomously self-corrects migration failures**, and produces verifiable Markdown/PDF migration reports.
+## Running the Backend & Tests (Windows)
 
-## Architecture
+### 1. Setup & Run Backend
+```powershell
+cd backend
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+uvicorn app.main:app --reload --port 8000
+```
+- Health check: `http://localhost:8000/health`
+- API docs: `http://localhost:8000/docs`
 
-- **Frontend (`frontend/`)**: React + Vite + Tailwind CSS + Monaco DiffEditor + Recharts + Lucide Icons
-- **Backend (`backend/`)**: FastAPI + Pydantic + SQLAlchemy (SQLite) + Python `ast` + `LibCST` + `pytest` + `GitPython` + `ReportLab`
-- **AI Providers**: Google Gemini, Groq Cloud, Local Ollama, plus a 100% offline **Deterministic AST/LibCST Engine**
+### 2. Run Milestone 1 Unit Tests
+```powershell
+cd backend
+venv\Scripts\activate
+pytest -v
+```
 
-## Core Workflow
-
-1. **READ**: Ingest repository (ZIP upload, GitHub URL, or built-in Demo Project) and parse API changelog.
-2. **DETECT**: Scan Python AST for deprecated calls, imports, and parameter renames; build static dependency graph.
-3. **PLAN**: Generate a reviewable migration plan with risk ratings and changelog evidence.
-4. **PATCH**: Apply targeted, formatting-preserving patches in an isolated workspace (never mutating the original repo).
-5. **TEST**: Run baseline and post-migration `pytest` suites.
-6. **SELF-CORRECT**: Inspect test failure tracebacks, synthesize corrective patches, validate AST, and rerun `pytest` (up to 3 attempts).
-7. **VERIFY & REPORT**: Evaluate Regression Guardian (`SAFE` / `WARNING` / `FAILED`), compute transparent 0–100 Confidence Score, and export Markdown/PDF reports.
-
-## Quick Start
-
-See [docs/setup.md](docs/setup.md) for local setup and [docs/demo_guide.md](docs/demo_guide.md) for the live hackathon walkthrough.
+### 3. Run Demo Project Baseline Tests
+```powershell
+cd backend\demo_project
+..\venv\Scripts\pytest.exe -v
+```
