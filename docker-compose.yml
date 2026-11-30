@@ -1,0 +1,50 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: migrationiq-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      - DATABASE_URL=sqlite:///./data/migrationiq.db
+      - MAX_MIGRATION_RETRIES=${MAX_MIGRATION_RETRIES:-3}
+      - ENVIRONMENT=production
+      - CORS_ORIGINS=http://localhost:5173,http://localhost:3000
+      - DOCKER_SANDBOX_ENABLED=${DOCKER_SANDBOX_ENABLED:-false}
+    volumes:
+      - migrationiq_db:/app/data
+      - migrationiq_workspaces:/app/workspaces
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - migrationiq-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: migrationiq-frontend
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_BASE_URL=http://localhost:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - migrationiq-net
+
+volumes:
+  migrationiq_db:
+  migrationiq_workspaces:
+
+networks:
+  migrationiq-net:
+    driver: bridge
