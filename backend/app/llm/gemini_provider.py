@@ -19,7 +19,7 @@ class GeminiProvider(BaseProvider):
     provider_name = "gemini"
 
     def __init__(self, api_key: str, model: Optional[str] = None, timeout: int = 30):
-        super().__init__(model=model or "gemini-2.0-flash", timeout=timeout)
+        super().__init__(model=model or "gemini-3.8-flash", timeout=timeout)
         self.api_key = api_key.strip() if api_key else ""
 
     def _client(self):

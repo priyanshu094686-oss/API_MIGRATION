@@ -6,7 +6,7 @@ import { getProviders, testProvider, updateSettings } from '../services/api'
 export default function Settings() {
   const [config, setConfig] = useState(null)
   const [defaultProvider, setDefaultProvider] = useState('ollama')
-  const [geminiModel, setGeminiModel] = useState('gemini-2.0-flash')
+  const [geminiModel, setGeminiModel] = useState('gemini-3.8-flash')
   const [groqModel, setGroqModel] = useState('llama-3.3-70b-versatile')
   const [ollamaModel, setOllamaModel] = useState('qwen2.5-coder:1.5b')
   const [ollamaUrl, setOllamaUrl] = useState('http://localhost:11434')

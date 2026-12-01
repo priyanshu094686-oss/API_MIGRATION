@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { SidebarProvider } from './context/SidebarContext'
 import Sidebar from './components/Sidebar'
 import Dashboard from './pages/Dashboard'
 import NewMigration from './pages/NewMigration'
@@ -12,21 +13,23 @@ import Settings from './pages/Settings'
 export default function App() {
   return (
     <BrowserRouter>
-      <div className="min-h-screen flex bg-surface-950 text-ivory-100">
-        <Sidebar />
-        <div className="flex-1 flex flex-col min-w-0">
-          <Routes>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/migrate" element={<NewMigration />} />
-            <Route path="/explorer" element={<RepositoryExplorer />} />
-            <Route path="/changelog" element={<ChangelogAnalyser />} />
-            <Route path="/impact" element={<DependencyImpact />} />
-            <Route path="/history" element={<MigrationHistory />} />
-            <Route path="/reports" element={<Reports />} />
-            <Route path="/settings" element={<Settings />} />
-          </Routes>
+      <SidebarProvider>
+        <div className="min-h-screen flex bg-surface-950 text-ivory-100">
+          <Sidebar />
+          <div className="flex-1 flex flex-col min-w-0">
+            <Routes>
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/migrate" element={<NewMigration />} />
+              <Route path="/explorer" element={<RepositoryExplorer />} />
+              <Route path="/changelog" element={<ChangelogAnalyser />} />
+              <Route path="/impact" element={<DependencyImpact />} />
+              <Route path="/history" element={<MigrationHistory />} />
+              <Route path="/reports" element={<Reports />} />
+              <Route path="/settings" element={<Settings />} />
+            </Routes>
+          </div>
         </div>
-      </div>
+      </SidebarProvider>
     </BrowserRouter>
   )
 }

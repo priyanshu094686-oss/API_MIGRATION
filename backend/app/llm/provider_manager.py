@@ -21,7 +21,7 @@ class ProviderManager:
     def _get_runtime_config(self) -> Dict[str, Any]:
         cfg: Dict[str, Any] = {
             "default_provider": self.settings.DEFAULT_AI_PROVIDER,
-            "gemini_model": "gemini-2.0-flash",
+            "gemini_model": "gemini-3.8-flash",
             "groq_model": "llama-3.3-70b-versatile",
             "ollama_model": self.settings.OLLAMA_MODEL,
             "ollama_base_url": self.settings.OLLAMA_BASE_URL,
