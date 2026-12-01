@@ -9,6 +9,7 @@ import {
   FileBarChart2,
   Settings,
   ShieldCheck,
+  MessageSquare,
   X,
 } from 'lucide-react'
 import { useSidebar } from '../context/SidebarContext'
@@ -16,6 +17,7 @@ import { useSidebar } from '../context/SidebarContext'
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/migrate', label: 'New Migration', icon: Wand2 },
+  { to: '/assistant', label: 'AI Chat & Voice', icon: MessageSquare },
   { to: '/explorer', label: 'Repository Explorer', icon: FolderTree },
   { to: '/changelog', label: 'Changelog Analyser', icon: FileText },
   { to: '/impact', label: 'Dependency Impact', icon: GitFork },

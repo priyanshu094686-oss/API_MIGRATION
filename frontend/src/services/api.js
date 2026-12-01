@@ -64,4 +64,7 @@ export const getLLMHealth = () => api.get('/api/llm/health')
 export const analyzeWithLLM = (payload) => api.post('/api/llm/analyze', payload)
 export const explainFailureWithLLM = (payload) => api.post('/api/llm/explain-failure', payload)
 
+export const chatWithAssistant = (payload) => api.post('/api/assistant/chat', payload)
+export const applyAssistantFix = (payload) => api.post('/api/assistant/apply-fix', payload)
+
 export default api

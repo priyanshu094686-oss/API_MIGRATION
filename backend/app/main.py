@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import (
     analysis,
+    assistant,
     changelog,
     llm_routes,
     migration,
@@ -55,6 +56,7 @@ app.include_router(testing.router)
 app.include_router(reports.router)
 app.include_router(settings_routes.router)
 app.include_router(llm_routes.router)
+app.include_router(assistant.router)
 
 
 @app.get("/health")

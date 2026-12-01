@@ -9,6 +9,7 @@ import DependencyImpact from './pages/DependencyImpact'
 import MigrationHistory from './pages/MigrationHistory'
 import Reports from './pages/Reports'
 import Settings from './pages/Settings'
+import Assistant from './pages/Assistant'
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/migrate" element={<NewMigration />} />
+              <Route path="/assistant" element={<Assistant />} />
               <Route path="/explorer" element={<RepositoryExplorer />} />
               <Route path="/changelog" element={<ChangelogAnalyser />} />
               <Route path="/impact" element={<DependencyImpact />} />
