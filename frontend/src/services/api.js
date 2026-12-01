@@ -60,4 +60,8 @@ export const getProviders = () => api.get('/api/settings/providers')
 export const testProvider = (payload) => api.post('/api/settings/test-provider', payload)
 export const updateSettings = (payload) => api.post('/api/settings/update', payload)
 
+export const getLLMHealth = () => api.get('/api/llm/health')
+export const analyzeWithLLM = (payload) => api.post('/api/llm/analyze', payload)
+export const explainFailureWithLLM = (payload) => api.post('/api/llm/explain-failure', payload)
+
 export default api

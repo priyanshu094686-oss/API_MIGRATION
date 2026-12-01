@@ -33,11 +33,11 @@ export default function RepositoryExplorer() {
       <Header title="Repository Explorer" subtitle="Inspect ingested project structure, Python modules, and imports" />
       <main className="p-6 space-y-5">
         <div className="flex items-center gap-3">
-          <label className="text-xs text-slate-400">Repository:</label>
+          <label className="text-xs text-ivory-400">Repository:</label>
           <select
             value={selectedId}
             onChange={(e) => setSelectedId(e.target.value)}
-            className="px-3 py-2 rounded-lg bg-surface-900 border border-slate-700 text-sm text-slate-100"
+            className="px-3 py-2 rounded-lg bg-surface-900 border border-surface-700 text-sm text-ivory-100"
           >
             {repos.map((r) => (
               <option key={r.repository_id} value={r.repository_id}>
@@ -48,21 +48,21 @@ export default function RepositoryExplorer() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <div className="bg-surface-900 border border-slate-800 rounded-xl p-4 space-y-2 max-h-[560px] overflow-y-auto">
-            <div className="text-xs font-semibold text-slate-300 flex items-center gap-2 mb-2">
-              <FolderTree className="w-4 h-4 text-emerald-400" /> Files ({details?.file_count || 0})
+          <div className="bg-surface-900 border border-surface-700 rounded-xl p-4 space-y-2 max-h-[560px] overflow-y-auto">
+            <div className="text-xs font-semibold text-ivory-300 flex items-center gap-2 mb-2">
+              <FolderTree className="w-4 h-4 text-sage-400" /> Files ({details?.file_count || 0})
             </div>
             {(details?.tree || []).map((f) => (
               <button
                 key={f.path}
                 type="button"
                 onClick={() => openFile(f.path)}
-                className="w-full text-left px-2.5 py-1.5 rounded hover:bg-surface-800 text-xs font-mono flex items-center gap-2 text-slate-300"
+                className="w-full text-left px-2.5 py-1.5 rounded hover:bg-surface-800 text-xs font-mono flex items-center gap-2 text-ivory-300"
               >
                 {f.is_python ? (
-                  <FileCode2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <FileCode2 className="w-3.5 h-3.5 text-sage-400 shrink-0" />
                 ) : (
-                  <FileText className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <FileText className="w-3.5 h-3.5 text-ivory-500 shrink-0" />
                 )}
                 <span className="truncate">{f.path}</span>
               </button>
@@ -70,23 +70,23 @@ export default function RepositoryExplorer() {
           </div>
 
           <div className="lg:col-span-2 space-y-4">
-            <div className="bg-surface-900 border border-slate-800 rounded-xl p-4">
-              <div className="text-xs font-semibold text-slate-300 mb-2">
+            <div className="bg-surface-900 border border-surface-700 rounded-xl p-4">
+              <div className="text-xs font-semibold text-ivory-300 mb-2">
                 {selectedFile ? selectedFile.path : 'Select a file to inspect source'}
               </div>
-              <pre className="p-3 rounded-lg bg-surface-950 border border-slate-800 text-xs font-mono text-slate-200 overflow-x-auto max-h-80">
+              <pre className="p-3 rounded-lg bg-surface-950 border border-surface-700 text-xs font-mono text-ivory-200 overflow-x-auto max-h-80">
                 {selectedFile?.content || 'Click any file on the left to view its contents.'}
               </pre>
             </div>
 
             {scan && (
-              <div className="bg-surface-900 border border-slate-800 rounded-xl p-4">
-                <div className="text-xs font-semibold text-slate-300 mb-2">Detected Imports per Module</div>
+              <div className="bg-surface-900 border border-surface-700 rounded-xl p-4">
+                <div className="text-xs font-semibold text-ivory-300 mb-2">Detected Imports per Module</div>
                 <div className="space-y-1.5 max-h-48 overflow-y-auto text-xs">
                   {Object.entries(scan.imports_map || {}).map(([fp, imps]) => (
-                    <div key={fp} className="p-2 rounded bg-surface-950 border border-slate-800">
-                      <span className="font-mono text-emerald-400">{fp}:</span>{' '}
-                      <span className="text-slate-400">{imps.join(', ') || 'none'}</span>
+                    <div key={fp} className="p-2 rounded bg-surface-950 border border-surface-700">
+                      <span className="font-mono text-sage-400">{fp}:</span>{' '}
+                      <span className="text-ivory-400">{imps.join(', ') || 'none'}</span>
                     </div>
                   ))}
                 </div>

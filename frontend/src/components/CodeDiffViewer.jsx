@@ -7,7 +7,7 @@ export default function CodeDiffViewer({ patches = [], onApprove, onReject }) {
 
   if (!patches.length) {
     return (
-      <div className="bg-surface-900 border border-slate-800 rounded-xl p-6 text-sm text-slate-400">
+      <div className="bg-surface-900 border border-surface-700 rounded-xl p-6 text-sm text-ivory-400">
         No code patches generated.
       </div>
     )
@@ -16,8 +16,8 @@ export default function CodeDiffViewer({ patches = [], onApprove, onReject }) {
   const patch = patches[selectedIdx] || patches[0]
 
   return (
-    <div className="bg-surface-900 border border-slate-800 rounded-xl overflow-hidden">
-      <div className="border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div className="bg-surface-900 border border-surface-700 rounded-xl overflow-hidden">
+      <div className="border-b border-surface-700 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 overflow-x-auto">
           {patches.map((p, idx) => (
             <button
@@ -26,8 +26,8 @@ export default function CodeDiffViewer({ patches = [], onApprove, onReject }) {
               onClick={() => setSelectedIdx(idx)}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono border transition ${
                 idx === selectedIdx
-                  ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                  : 'bg-surface-800 border-slate-700 text-slate-300'
+                  ? 'bg-sage-500/15 border-sage-500/30 text-sage-300'
+                  : 'bg-surface-800 border-surface-700 text-ivory-300'
               }`}
             >
               <FileCode2 className="w-3.5 h-3.5" />
@@ -35,10 +35,10 @@ export default function CodeDiffViewer({ patches = [], onApprove, onReject }) {
               <span
                 className={`ml-1 px-1.5 py-0.5 rounded text-[10px] ${
                   p.status === 'approved'
-                    ? 'bg-emerald-500/20 text-emerald-300'
+                    ? 'bg-sage-500/20 text-sage-300'
                     : p.status === 'rejected'
-                    ? 'bg-rose-500/20 text-rose-300'
-                    : 'bg-slate-700 text-slate-300'
+                    ? 'bg-coral-500/20 text-coral-300'
+                    : 'bg-surface-700 text-ivory-300'
                 }`}
               >
                 {p.status}
@@ -53,7 +53,7 @@ export default function CodeDiffViewer({ patches = [], onApprove, onReject }) {
               <button
                 type="button"
                 onClick={() => onApprove(patch.id)}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-terracotta-600 hover:bg-terracotta-500 text-ivory-100 text-xs font-medium"
               >
                 <Check className="w-3.5 h-3.5" /> Approve
               </button>
@@ -62,7 +62,7 @@ export default function CodeDiffViewer({ patches = [], onApprove, onReject }) {
               <button
                 type="button"
                 onClick={() => onReject(patch.id)}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white text-xs font-medium"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-coral-600/85 hover:bg-coral-500 text-ivory-100 text-xs font-medium"
               >
                 <X className="w-3.5 h-3.5" /> Reject
               </button>
@@ -71,14 +71,14 @@ export default function CodeDiffViewer({ patches = [], onApprove, onReject }) {
         )}
       </div>
 
-      <div className="p-4 bg-surface-950 border-b border-slate-800 space-y-1.5 text-xs">
+      <div className="p-4 bg-surface-950 border-b border-surface-700 space-y-1.5 text-xs">
         <div>
-          <span className="text-slate-400 font-medium">Explanation: </span>
-          <span className="text-slate-200">{patch.explanation}</span>
+          <span className="text-ivory-400 font-medium">Explanation: </span>
+          <span className="text-ivory-200">{patch.explanation}</span>
         </div>
         <div>
-          <span className="text-slate-400 font-medium">Changelog Evidence: </span>
-          <span className="text-emerald-400">{patch.evidence}</span>
+          <span className="text-ivory-400 font-medium">Changelog Evidence: </span>
+          <span className="text-sage-400">{patch.evidence}</span>
         </div>
       </div>
 

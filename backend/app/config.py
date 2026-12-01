@@ -24,7 +24,9 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GROQ_API_KEY: str = ""
     OLLAMA_BASE_URL: str = "http://localhost:11434"
-    DEFAULT_AI_PROVIDER: str = "deterministic"
+    OLLAMA_MODEL: str = "qwen2.5-coder:1.5b"
+    OLLAMA_TIMEOUT_SECONDS: int = 60
+    DEFAULT_AI_PROVIDER: str = "ollama"
 
     # Database
     DATABASE_URL: str = "sqlite:///./migrationiq.db"

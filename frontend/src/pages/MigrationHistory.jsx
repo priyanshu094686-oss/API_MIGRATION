@@ -30,7 +30,7 @@ export default function MigrationHistory() {
       <main className="p-6 space-y-5">
         <div className="flex items-center gap-2 max-w-md">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+            <Search className="w-4 h-4 text-ivory-500 absolute left-3 top-2.5" />
             <input
               type="text"
               placeholder="Search repository, library, or status..."
@@ -39,15 +39,15 @@ export default function MigrationHistory() {
                 setSearch(e.target.value)
                 load(e.target.value)
               }}
-              className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface-900 border border-slate-700 text-sm text-slate-100"
+              className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface-900 border border-surface-700 text-sm text-ivory-100"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <div className="bg-surface-900 border border-slate-800 rounded-xl p-4 space-y-2 max-h-[600px] overflow-y-auto">
+          <div className="bg-surface-900 border border-surface-700 rounded-xl p-4 space-y-2 max-h-[600px] overflow-y-auto">
             {items.length === 0 ? (
-              <div className="text-xs text-slate-500 p-2">No migrations found.</div>
+              <div className="text-xs text-ivory-500 p-2">No migrations found.</div>
             ) : (
               items.map((m) => (
                 <button
@@ -56,16 +56,16 @@ export default function MigrationHistory() {
                   onClick={() => setSelected(m)}
                   className={`w-full text-left p-3 rounded-lg border text-xs space-y-1 transition ${
                     selected?.migration_id === m.migration_id
-                      ? 'bg-emerald-500/10 border-emerald-500/30'
-                      : 'bg-surface-950 border-slate-800 hover:border-slate-700'
+                      ? 'bg-sage-500/10 border-sage-500/30'
+                      : 'bg-surface-950 border-surface-700 hover:border-surface-700'
                   }`}
                 >
-                  <div className="flex items-center justify-between font-medium text-slate-100">
+                  <div className="flex items-center justify-between font-medium text-ivory-100">
                     <span>{m.repository_name}</span>
-                    <span className="text-emerald-400">{m.confidence_score}/100</span>
+                    <span className="text-sage-400">{m.confidence_score}/100</span>
                   </div>
-                  <div className="text-slate-400 font-mono">{m.library}</div>
-                  <div className="text-slate-500">
+                  <div className="text-ivory-400 font-mono">{m.library}</div>
+                  <div className="text-ivory-500">
                     {m.status} • {m.regression_status}
                   </div>
                 </button>
@@ -85,7 +85,7 @@ export default function MigrationHistory() {
                 <CodeDiffViewer patches={selected.patches} />
               </>
             ) : (
-              <div className="bg-surface-900 border border-slate-800 rounded-xl p-6 text-sm text-slate-500">
+              <div className="bg-surface-900 border border-surface-700 rounded-xl p-6 text-sm text-ivory-500">
                 Select a migration from the list to inspect diffs and test results.
               </div>
             )}

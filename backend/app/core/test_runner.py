@@ -57,6 +57,25 @@ def run_tests_in_workspace(workspace_dir: Path) -> Dict[str, Any]:
 
     res = run_pytest_sandboxed(workspace_dir)
     combined = f"{res.stdout}\n{res.stderr}".strip()
+
+    if res.execution_mode == "blocked_no_docker":
+        return {
+            "tests_found": True,
+            "tests_executed": False,
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "errors": 0,
+            "duration_seconds": res.duration_seconds,
+            "execution_mode": res.execution_mode,
+            "timed_out": False,
+            "exit_code": res.returncode,
+            "success": False,
+            "failure_details": [res.stderr],
+            "raw_output": res.stderr,
+        }
+
     counts = _parse_pytest_counts(combined)
     total = counts["passed"] + counts["failed"] + counts["skipped"] + counts["errors"]
     failure_details = _extract_failure_details(combined)

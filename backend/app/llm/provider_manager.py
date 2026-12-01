@@ -23,7 +23,7 @@ class ProviderManager:
             "default_provider": self.settings.DEFAULT_AI_PROVIDER,
             "gemini_model": "gemini-2.0-flash",
             "groq_model": "llama-3.3-70b-versatile",
-            "ollama_model": "qwen2.5-coder:7b",
+            "ollama_model": self.settings.OLLAMA_MODEL,
             "ollama_base_url": self.settings.OLLAMA_BASE_URL,
             "gemini_api_key": self.settings.GEMINI_API_KEY,
             "groq_api_key": self.settings.GROQ_API_KEY,

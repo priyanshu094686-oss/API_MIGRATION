@@ -51,41 +51,41 @@ export default function ChangelogInput({ initialText = '', provider = 'determini
   }
 
   return (
-    <div className="bg-surface-900 border border-slate-800 rounded-xl p-5 space-y-4">
+    <div className="bg-surface-900 border border-surface-700 rounded-xl p-5 space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs text-slate-400 mb-1">Library Name (optional)</label>
+          <label className="block text-xs text-ivory-400 mb-1">Library Name (optional)</label>
           <input
             type="text"
             placeholder="e.g. payflow_sdk"
             value={library}
             onChange={(e) => setLibrary(e.target.value)}
-            className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-slate-700 text-sm text-slate-100"
+            className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-surface-700 text-sm text-ivory-100"
           />
         </div>
         <div>
-          <label className="block text-xs text-slate-400 mb-1">Documentation URL (optional)</label>
+          <label className="block text-xs text-ivory-400 mb-1">Documentation URL (optional)</label>
           <div className="relative">
-            <Link2 className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+            <Link2 className="w-4 h-4 text-ivory-500 absolute left-3 top-2.5" />
             <input
               type="url"
               placeholder="https://docs.example.com/changelog.md"
               value={docUrl}
               onChange={(e) => setDocUrl(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface-800 border border-slate-700 text-sm text-slate-100"
+              className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface-800 border border-surface-700 text-sm text-ivory-100"
             />
           </div>
         </div>
       </div>
 
       <div>
-        <label className="block text-xs text-slate-400 mb-1">Changelog / Release Notes (Markdown or Text)</label>
+        <label className="block text-xs text-ivory-400 mb-1">Changelog / Release Notes (Markdown or Text)</label>
         <textarea
           rows={8}
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="- `client.old_method` -> `client.new_method`&#10;  - Parameter `name` renamed to `user_name`"
-          className="w-full px-3 py-2 rounded-lg bg-surface-950 border border-slate-700 font-mono text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
+          className="w-full px-3 py-2 rounded-lg bg-surface-950 border border-surface-700 font-mono text-xs text-ivory-200 focus:outline-none focus:border-terracotta-500"
         />
       </div>
 
@@ -94,13 +94,13 @@ export default function ChangelogInput({ initialText = '', provider = 'determini
           type="button"
           disabled={loading}
           onClick={handleAnalyse}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-terracotta-600 hover:bg-terracotta-500 text-ivory-100 text-sm font-medium disabled:opacity-50"
         >
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
           Analyse Changelog
         </button>
 
-        <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-800 hover:bg-surface-700 border border-slate-700 text-xs text-slate-300 cursor-pointer">
+        <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-800 hover:bg-surface-700 border border-surface-700 text-xs text-ivory-300 cursor-pointer">
           <Upload className="w-3.5 h-3.5" />
           Upload .md / .txt
           <input type="file" accept=".md,.txt,.rst" onChange={handleFileUpload} className="hidden" />
@@ -108,7 +108,7 @@ export default function ChangelogInput({ initialText = '', provider = 'determini
       </div>
 
       {error && (
-        <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300">
+        <div className="p-3 rounded-lg bg-coral-500/10 border border-coral-500/30 text-xs text-coral-300">
           {error}
         </div>
       )}

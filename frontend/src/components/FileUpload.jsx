@@ -58,8 +58,8 @@ export default function FileUpload({ onRepositoryLoaded }) {
   }
 
   return (
-    <div className="bg-surface-900 border border-slate-800 rounded-xl p-5 space-y-4">
-      <div className="flex gap-2 border-b border-slate-800 pb-3">
+    <div className="bg-surface-900 border border-surface-700 rounded-xl p-5 space-y-4">
+      <div className="flex gap-2 border-b border-surface-700 pb-3">
         {[
           { id: 'demo', label: 'Demo Project', icon: Play },
           { id: 'zip', label: 'ZIP Upload', icon: Upload },
@@ -71,8 +71,8 @@ export default function FileUpload({ onRepositoryLoaded }) {
             onClick={() => setTab(id)}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
               tab === id
-                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                : 'text-slate-400 hover:text-slate-200 bg-surface-800'
+                ? 'bg-sage-500/15 text-sage-400 border border-sage-500/30'
+                : 'text-ivory-400 hover:text-ivory-200 bg-surface-800'
             }`}
           >
             <Icon className="w-3.5 h-3.5" />
@@ -83,15 +83,15 @@ export default function FileUpload({ onRepositoryLoaded }) {
 
       {tab === 'demo' && (
         <div className="space-y-3">
-          <p className="text-sm text-slate-300">
-            Load the built-in <code className="text-emerald-400">payflow-demo-app</code> (PayFlow SDK v1.0 → v2.0) with
+          <p className="text-sm text-ivory-300">
+            Load the built-in <code className="text-sage-400">payflow-demo-app</code> (PayFlow SDK v1.0 → v2.0) with
             real Pytest tests and an intentional migration failure to demonstrate the self-correction loop.
           </p>
           <button
             type="button"
             disabled={loading}
             onClick={handleDemo}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-terracotta-600 hover:bg-terracotta-500 text-ivory-100 text-sm font-medium disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
             Load Demo Repository
@@ -100,12 +100,12 @@ export default function FileUpload({ onRepositoryLoaded }) {
       )}
 
       {tab === 'zip' && (
-        <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-700 rounded-xl p-8 cursor-pointer hover:border-emerald-500/50 transition">
-          <Upload className="w-8 h-8 text-slate-400 mb-2" />
-          <span className="text-sm text-slate-300 font-medium">
+        <label className="flex flex-col items-center justify-center border-2 border-dashed border-surface-700 rounded-xl p-8 cursor-pointer hover:border-terracotta-500/50 transition">
+          <Upload className="w-8 h-8 text-ivory-400 mb-2" />
+          <span className="text-sm text-ivory-300 font-medium">
             {loading ? 'Uploading and validating ZIP...' : 'Click to select a Python project .zip archive'}
           </span>
-          <span className="text-xs text-slate-500 mt-1">
+          <span className="text-xs text-ivory-500 mt-1">
             Path traversal protected • Ignores .git, venv, __pycache__, node_modules
           </span>
           <input type="file" accept=".zip" onChange={handleZip} className="hidden" disabled={loading} />
@@ -115,42 +115,42 @@ export default function FileUpload({ onRepositoryLoaded }) {
       {tab === 'github' && (
         <form onSubmit={handleGithub} className="space-y-3">
           <div>
-            <label className="block text-xs text-slate-400 mb-1">GitHub Repository URL</label>
+            <label className="block text-xs text-ivory-400 mb-1">GitHub Repository URL</label>
             <input
               type="url"
               required
               placeholder="https://github.com/owner/repo"
               value={repoUrl}
               onChange={(e) => setRepoUrl(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+              className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-surface-700 text-sm text-ivory-100 focus:outline-none focus:border-terracotta-500"
             />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Branch (optional)</label>
+              <label className="block text-xs text-ivory-400 mb-1">Branch (optional)</label>
               <input
                 type="text"
                 placeholder="main"
                 value={branch}
                 onChange={(e) => setBranch(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-slate-700 text-sm text-slate-100"
+                className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-surface-700 text-sm text-ivory-100"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Access Token (optional, private repos)</label>
+              <label className="block text-xs text-ivory-400 mb-1">Access Token (optional, private repos)</label>
               <input
                 type="password"
                 placeholder="ghp_..."
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-slate-700 text-sm text-slate-100"
+                className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-surface-700 text-sm text-ivory-100"
               />
             </div>
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-terracotta-600 hover:bg-terracotta-500 text-ivory-100 text-sm font-medium disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Github className="w-4 h-4" />}
             Clone Repository
@@ -159,7 +159,7 @@ export default function FileUpload({ onRepositoryLoaded }) {
       )}
 
       {error && (
-        <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300">
+        <div className="p-3 rounded-lg bg-coral-500/10 border border-coral-500/30 text-xs text-coral-300">
           {error}
         </div>
       )}

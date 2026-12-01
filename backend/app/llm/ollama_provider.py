@@ -23,23 +23,25 @@ class OllamaProvider(BaseProvider):
         self,
         base_url: str = "http://localhost:11434",
         model: Optional[str] = None,
-        timeout: int = 45,
+        timeout: int = 60,
     ):
-        super().__init__(model=model or "qwen2.5-coder:7b", timeout=timeout)
+        super().__init__(model=model or "qwen2.5-coder:1.5b", timeout=timeout)
         self.base_url = (base_url or "http://localhost:11434").rstrip("/")
 
     def generate_text(self, prompt: str, system_prompt: Optional[str] = None) -> str:
+        messages: List[Dict[str, str]] = []
+        if system_prompt:
+            messages.append({"role": "system", "content": system_prompt})
+        messages.append({"role": "user", "content": prompt})
         payload: Dict[str, Any] = {
             "model": self.model,
-            "prompt": prompt,
+            "messages": messages,
             "stream": False,
         }
-        if system_prompt:
-            payload["system"] = system_prompt
         with httpx.Client(timeout=self.timeout) as client:
-            resp = client.post(f"{self.base_url}/api/generate", json=payload)
+            resp = client.post(f"{self.base_url}/api/chat", json=payload)
             resp.raise_for_status()
-            return resp.json().get("response", "")
+            return resp.json().get("message", {}).get("content", "")
 
     def generate_structured(
         self,
@@ -52,15 +54,17 @@ class OllamaProvider(BaseProvider):
             sys_msg += f"\nSchema:\n{schema_hint}"
         payload: Dict[str, Any] = {
             "model": self.model,
-            "prompt": prompt,
-            "system": sys_msg.strip(),
+            "messages": [
+                {"role": "system", "content": sys_msg.strip()},
+                {"role": "user", "content": prompt},
+            ],
             "format": "json",
             "stream": False,
         }
         with httpx.Client(timeout=self.timeout) as client:
-            resp = client.post(f"{self.base_url}/api/generate", json=payload)
+            resp = client.post(f"{self.base_url}/api/chat", json=payload)
             resp.raise_for_status()
-            raw = resp.json().get("response", "{}")
+            raw = resp.json().get("message", {}).get("content", "{}")
             return _extract_json_block(raw)
 
     def list_local_models(self) -> List[str]:

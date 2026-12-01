@@ -28,11 +28,11 @@ export default function DependencyImpact() {
       />
       <main className="p-6 space-y-5">
         <div className="flex items-center gap-3">
-          <label className="text-xs text-slate-400">Repository:</label>
+          <label className="text-xs text-ivory-400">Repository:</label>
           <select
             value={selectedId}
             onChange={(e) => setSelectedId(e.target.value)}
-            className="px-3 py-2 rounded-lg bg-surface-900 border border-slate-700 text-sm text-slate-100"
+            className="px-3 py-2 rounded-lg bg-surface-900 border border-surface-700 text-sm text-ivory-100"
           >
             {repos.map((r) => (
               <option key={r.repository_id} value={r.repository_id}>

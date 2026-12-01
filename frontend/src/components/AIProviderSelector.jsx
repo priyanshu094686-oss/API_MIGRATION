@@ -22,23 +22,23 @@ export default function AIProviderSelector({ selectedProvider, onSelect }) {
             onClick={() => onSelect(p.id, p.model)}
             className={`text-left p-4 rounded-xl border transition ${
               active
-                ? 'bg-emerald-500/10 border-emerald-500/40'
-                : 'bg-surface-900 border-slate-800 hover:border-slate-700'
+                ? 'bg-sage-500/10 border-terracotta-500/40'
+                : 'bg-surface-900 border-surface-700 hover:border-surface-700'
             }`}
           >
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 font-medium text-sm text-slate-100">
-                <Cpu className="w-4 h-4 text-emerald-400" />
+              <div className="flex items-center gap-2 font-medium text-sm text-ivory-100">
+                <Cpu className="w-4 h-4 text-sage-400" />
                 {p.name}
               </div>
               {p.connected || p.id === 'deterministic' ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <CheckCircle2 className="w-4 h-4 text-sage-400" />
               ) : (
-                <AlertCircle className="w-4 h-4 text-amber-400" />
+                <AlertCircle className="w-4 h-4 text-ochre-400" />
               )}
             </div>
-            <div className="mt-1 text-xs text-slate-400 font-mono">{p.model}</div>
-            <div className="mt-1.5 text-xs text-slate-500">{p.message}</div>
+            <div className="mt-1 text-xs text-ivory-400 font-mono">{p.model}</div>
+            <div className="mt-1.5 text-xs text-ivory-500">{p.message}</div>
           </button>
         )
       })}

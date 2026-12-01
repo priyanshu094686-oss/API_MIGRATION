@@ -5,10 +5,10 @@ import { getProviders, testProvider, updateSettings } from '../services/api'
 
 export default function Settings() {
   const [config, setConfig] = useState(null)
-  const [defaultProvider, setDefaultProvider] = useState('deterministic')
+  const [defaultProvider, setDefaultProvider] = useState('ollama')
   const [geminiModel, setGeminiModel] = useState('gemini-2.0-flash')
   const [groqModel, setGroqModel] = useState('llama-3.3-70b-versatile')
-  const [ollamaModel, setOllamaModel] = useState('qwen2.5-coder:7b')
+  const [ollamaModel, setOllamaModel] = useState('qwen2.5-coder:1.5b')
   const [ollamaUrl, setOllamaUrl] = useState('http://localhost:11434')
   const [geminiKey, setGeminiKey] = useState('')
   const [groqKey, setGroqKey] = useState('')
@@ -74,14 +74,14 @@ export default function Settings() {
         subtitle="Configure Gemini, Groq, Ollama, offline deterministic engine, and retry limits"
       />
       <main className="p-6 max-w-4xl space-y-6">
-        <form onSubmit={handleSave} className="bg-surface-900 border border-slate-800 rounded-xl p-6 space-y-5">
+        <form onSubmit={handleSave} className="bg-surface-900 border border-surface-700 rounded-xl p-6 space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Default AI Provider</label>
+              <label className="block text-xs text-ivory-400 mb-1">Default AI Provider</label>
               <select
                 value={defaultProvider}
                 onChange={(e) => setDefaultProvider(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-slate-700 text-sm text-slate-100"
+                className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-surface-700 text-sm text-ivory-100"
               >
                 <option value="deterministic">Deterministic AST/LibCST (Offline)</option>
                 <option value="gemini">Google Gemini</option>
@@ -90,79 +90,79 @@ export default function Settings() {
               </select>
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Max Self-Correction Retries</label>
+              <label className="block text-xs text-ivory-400 mb-1">Max Self-Correction Retries</label>
               <input
                 type="number"
                 min={1}
                 max={5}
                 value={maxRetries}
                 onChange={(e) => setMaxRetries(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-slate-700 text-sm text-slate-100"
+                className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-surface-700 text-sm text-ivory-100"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-surface-700">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Gemini Model</label>
+              <label className="block text-xs text-ivory-400 mb-1">Gemini Model</label>
               <input
                 type="text"
                 value={geminiModel}
                 onChange={(e) => setGeminiModel(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-slate-700 text-sm text-slate-100"
+                className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-surface-700 text-sm text-ivory-100"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Gemini API Key (leave blank to keep existing)</label>
+              <label className="block text-xs text-ivory-400 mb-1">Gemini API Key (leave blank to keep existing)</label>
               <input
                 type="password"
                 placeholder="AIza..."
                 value={geminiKey}
                 onChange={(e) => setGeminiKey(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-slate-700 text-sm text-slate-100"
+                className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-surface-700 text-sm text-ivory-100"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-surface-700">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Groq Model</label>
+              <label className="block text-xs text-ivory-400 mb-1">Groq Model</label>
               <input
                 type="text"
                 value={groqModel}
                 onChange={(e) => setGroqModel(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-slate-700 text-sm text-slate-100"
+                className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-surface-700 text-sm text-ivory-100"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Groq API Key (leave blank to keep existing)</label>
+              <label className="block text-xs text-ivory-400 mb-1">Groq API Key (leave blank to keep existing)</label>
               <input
                 type="password"
                 placeholder="gsk_..."
                 value={groqKey}
                 onChange={(e) => setGroqKey(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-slate-700 text-sm text-slate-100"
+                className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-surface-700 text-sm text-ivory-100"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-surface-700">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Ollama Base URL</label>
+              <label className="block text-xs text-ivory-400 mb-1">Ollama Base URL</label>
               <input
                 type="text"
                 value={ollamaUrl}
                 onChange={(e) => setOllamaUrl(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-slate-700 text-sm text-slate-100"
+                className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-surface-700 text-sm text-ivory-100"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Ollama Model</label>
+              <label className="block text-xs text-ivory-400 mb-1">Ollama Model</label>
               <input
                 type="text"
                 value={ollamaModel}
                 onChange={(e) => setOllamaModel(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-slate-700 text-sm text-slate-100"
+                className="w-full px-3 py-2 rounded-lg bg-surface-800 border border-surface-700 text-sm text-ivory-100"
               />
             </div>
           </div>
@@ -170,41 +170,41 @@ export default function Settings() {
           <div className="flex items-center gap-3">
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-terracotta-600 hover:bg-terracotta-500 text-ivory-100 text-sm font-medium"
             >
               <Save className="w-4 h-4" /> Save Configuration
             </button>
-            {savedMsg && <span className="text-xs text-emerald-400">{savedMsg}</span>}
+            {savedMsg && <span className="text-xs text-sage-400">{savedMsg}</span>}
           </div>
         </form>
 
-        <div className="bg-surface-900 border border-slate-800 rounded-xl p-6 space-y-3">
-          <h2 className="text-sm font-semibold text-slate-100">Provider Connection Tests</h2>
+        <div className="bg-surface-900 border border-surface-700 rounded-xl p-6 space-y-3">
+          <h2 className="text-sm font-semibold text-ivory-100">Provider Connection Tests</h2>
           <div className="space-y-2.5">
             {(config?.providers || []).map((p) => {
               const res = testResults[p.id]
               return (
                 <div
                   key={p.id}
-                  className="p-3.5 rounded-lg bg-surface-950 border border-slate-800 flex flex-wrap items-center justify-between gap-3"
+                  className="p-3.5 rounded-lg bg-surface-950 border border-surface-700 flex flex-wrap items-center justify-between gap-3"
                 >
                   <div>
-                    <div className="text-xs font-semibold text-slate-200">{p.name}</div>
-                    <div className="text-xs text-slate-400 mt-0.5">
+                    <div className="text-xs font-semibold text-ivory-200">{p.name}</div>
+                    <div className="text-xs text-ivory-400 mt-0.5">
                       {res ? res.message : p.message}
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
                     {res &&
                       (res.connected ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                        <CheckCircle2 className="w-4 h-4 text-sage-400" />
                       ) : (
-                        <XCircle className="w-4 h-4 text-rose-400" />
+                        <XCircle className="w-4 h-4 text-coral-400" />
                       ))}
                     <button
                       type="button"
                       onClick={() => handleTest(p.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 border border-slate-700 text-xs text-slate-200"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 border border-surface-700 text-xs text-ivory-200"
                     >
                       <FlaskConical className="w-3.5 h-3.5" /> Test Connection
                     </button>

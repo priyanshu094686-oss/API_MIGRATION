@@ -19,30 +19,30 @@ export default function MigrationProgress({ currentStage, progress = 0, status, 
   const isFailed = status === 'failed'
 
   return (
-    <div className="bg-surface-900 border border-slate-800 rounded-xl p-5 space-y-4">
+    <div className="bg-surface-900 border border-surface-700 rounded-xl p-5 space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-semibold text-slate-100">Migration Pipeline Progress</h3>
-          <p className="text-xs text-slate-400">
-            Stage: <span className="font-mono text-emerald-400">{currentStage}</span> ({progress}%)
+          <h3 className="text-sm font-semibold text-ivory-100">Migration Pipeline Progress</h3>
+          <p className="text-xs text-ivory-400">
+            Stage: <span className="font-mono text-sage-400">{currentStage}</span> ({progress}%)
           </p>
         </div>
         <span
           className={`px-2.5 py-1 rounded-full text-xs font-medium ${
             isDone
-              ? 'bg-emerald-500/15 text-emerald-400'
+              ? 'bg-sage-500/15 text-sage-400'
               : isFailed
-              ? 'bg-rose-500/15 text-rose-400'
-              : 'bg-sky-500/15 text-sky-400'
+              ? 'bg-coral-500/15 text-coral-400'
+              : 'bg-terracotta-500/15 text-terracotta-400'
           }`}
         >
           {status || 'pending'}
         </span>
       </div>
 
-      <div className="w-full bg-surface-950 rounded-full h-2 overflow-hidden border border-slate-800">
+      <div className="w-full bg-surface-950 rounded-full h-2 overflow-hidden border border-surface-700">
         <div
-          className={`h-full transition-all duration-300 ${isFailed ? 'bg-rose-500' : 'bg-emerald-500'}`}
+          className={`h-full transition-all duration-300 ${isFailed ? 'bg-coral-500' : 'bg-sage-400'}`}
           style={{ width: `${progress}%` }}
         />
       </div>
@@ -56,18 +56,18 @@ export default function MigrationProgress({ currentStage, progress = 0, status, 
               key={st.id}
               className={`p-2.5 rounded-lg border text-xs flex items-center gap-2 ${
                 completed
-                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                  ? 'bg-sage-500/10 border-sage-500/30 text-sage-300'
                   : active
-                  ? 'bg-sky-500/10 border-sky-500/30 text-sky-300'
-                  : 'bg-surface-950 border-slate-800 text-slate-500'
+                  ? 'bg-terracotta-500/10 border-terracotta-500/30 text-terracotta-400'
+                  : 'bg-surface-950 border-surface-700 text-ivory-500'
               }`}
             >
               {completed ? (
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-sage-400" />
               ) : active ? (
-                <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin text-sky-400" />
+                <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin text-terracotta-400" />
               ) : isFailed && st.id === currentStage ? (
-                <XCircle className="w-3.5 h-3.5 shrink-0 text-rose-400" />
+                <XCircle className="w-3.5 h-3.5 shrink-0 text-coral-400" />
               ) : (
                 <Circle className="w-3.5 h-3.5 shrink-0" />
               )}
@@ -78,11 +78,11 @@ export default function MigrationProgress({ currentStage, progress = 0, status, 
       </div>
 
       {logs.length > 0 && (
-        <div className="bg-surface-950 border border-slate-800 rounded-lg p-3 max-h-40 overflow-y-auto font-mono text-xs space-y-1">
+        <div className="bg-surface-950 border border-surface-700 rounded-lg p-3 max-h-40 overflow-y-auto font-mono text-xs space-y-1">
           {logs.map((l, i) => (
-            <div key={i} className="text-slate-300">
-              <span className="text-slate-500">[{l.progress}%]</span>{' '}
-              <span className="text-emerald-400">{l.stage}:</span> {l.message}
+            <div key={i} className="text-ivory-300">
+              <span className="text-ivory-500">[{l.progress}%]</span>{' '}
+              <span className="text-sage-400">{l.stage}:</span> {l.message}
             </div>
           ))}
         </div>

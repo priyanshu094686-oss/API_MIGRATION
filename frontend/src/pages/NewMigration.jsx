@@ -133,24 +133,36 @@ export default function NewMigration() {
   }
 
   const handleApprovePatch = async (patchId) => {
-    const { data } = await approveMigrationPatches(migrationId, {
-      approved_patch_ids: [patchId],
-      apply_to_workspace: true,
-    })
-    setMigrationState((prev) => ({ ...prev, patches: data.patches, approved: data.approved }))
+    try {
+      const { data } = await approveMigrationPatches(migrationId, {
+        approved_patch_ids: [patchId],
+        apply_to_workspace: true,
+      })
+      setMigrationState((prev) => ({ ...prev, patches: data.patches, approved: data.approved }))
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to approve patch.')
+    }
   }
 
   const handleRejectPatch = async (patchId) => {
-    const { data } = await approveMigrationPatches(migrationId, {
-      rejected_patch_ids: [patchId],
-      apply_to_workspace: true,
-    })
-    setMigrationState((prev) => ({ ...prev, patches: data.patches, approved: data.approved }))
+    try {
+      const { data } = await approveMigrationPatches(migrationId, {
+        rejected_patch_ids: [patchId],
+        apply_to_workspace: true,
+      })
+      setMigrationState((prev) => ({ ...prev, patches: data.patches, approved: data.approved }))
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to reject patch.')
+    }
   }
 
   const handleRollback = async () => {
-    const { data } = await rollbackMigration(migrationId)
-    setMigrationState((prev) => ({ ...prev, status: data.status, rolled_back: true }))
+    try {
+      const { data } = await rollbackMigration(migrationId)
+      setMigrationState((prev) => ({ ...prev, status: data.status, rolled_back: true }))
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Rollback failed.')
+    }
   }
 
   const stepLabels = [
@@ -185,10 +197,10 @@ export default function NewMigration() {
                 onClick={() => num <= step && setStep(num)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition ${
                   active
-                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                    ? 'bg-sage-500/15 border-terracotta-500/40 text-sage-300'
                     : num < step
-                    ? 'bg-surface-900 border-slate-700 text-slate-300'
-                    : 'bg-surface-950 border-slate-800/80 text-slate-500'
+                    ? 'bg-surface-900 border-surface-700 text-ivory-300'
+                    : 'bg-surface-950 border-surface-700/80 text-ivory-500'
                 }`}
               >
                 {lbl}
@@ -198,7 +210,7 @@ export default function NewMigration() {
         </div>
 
         {error && (
-          <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300">
+          <div className="p-3 rounded-lg bg-coral-500/10 border border-coral-500/30 text-xs text-coral-300">
             {error}
           </div>
         )}
@@ -218,7 +230,7 @@ export default function NewMigration() {
         {/* STEP 2 */}
         {step === 2 && repo && (
           <div className="space-y-4">
-            <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300">
+            <div className="p-3 rounded-lg bg-sage-500/10 border border-sage-500/30 text-xs text-sage-300">
               Loaded repository <strong>{repo.name}</strong> ({repo.python_file_count} Python files, {repo.file_count} total files)
             </div>
             <ChangelogInput
@@ -235,9 +247,9 @@ export default function NewMigration() {
         {/* STEP 3 */}
         {step === 3 && changelog && (
           <div className="space-y-4">
-            <div className="p-3 rounded-lg bg-surface-900 border border-slate-800 text-xs text-slate-300">
+            <div className="p-3 rounded-lg bg-surface-900 border border-surface-700 text-xs text-ivory-300">
               Parsed <strong>{changelog.changes?.length || 0}</strong> breaking change(s) for{' '}
-              <code className="text-emerald-400">{changelog.library}</code>
+              <code className="text-sage-400">{changelog.library}</code>
             </div>
             <AIProviderSelector
               selectedProvider={provider}
@@ -249,7 +261,7 @@ export default function NewMigration() {
             <button
               type="button"
               onClick={() => setStep(4)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-terracotta-600 hover:bg-terracotta-500 text-ivory-100 text-sm font-medium"
             >
               Continue to AST Analysis <ArrowRight className="w-4 h-4" />
             </button>
@@ -258,16 +270,16 @@ export default function NewMigration() {
 
         {/* STEP 4 */}
         {step === 4 && (
-          <div className="bg-surface-900 border border-slate-800 rounded-xl p-6 space-y-4">
-            <h2 className="text-sm font-semibold text-slate-100">Ready to Analyse Repository AST</h2>
-            <p className="text-xs text-slate-400">
+          <div className="bg-surface-900 border border-surface-700 rounded-xl p-6 space-y-4">
+            <h2 className="text-sm font-semibold text-ivory-100">Ready to Analyse Repository AST</h2>
+            <p className="text-xs text-ivory-400">
               MigrationIQ will scan all Python files using Python&apos;s AST module (without executing untrusted code) and build a static import dependency graph.
             </p>
             <button
               type="button"
               disabled={busy}
               onClick={handleScan}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-terracotta-600 hover:bg-terracotta-500 text-ivory-100 text-sm font-medium"
             >
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
               Run AST & Dependency Scan
@@ -278,16 +290,16 @@ export default function NewMigration() {
         {/* STEP 5 */}
         {step === 5 && scanResult && (
           <div className="space-y-4">
-            <div className="bg-surface-900 border border-slate-800 rounded-xl p-5 space-y-3">
+            <div className="bg-surface-900 border border-surface-700 rounded-xl p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-slate-100">
+                <h2 className="text-sm font-semibold text-ivory-100">
                   Detected Deprecated APIs ({scanResult.detected_calls.length})
                 </h2>
                 <button
                   type="button"
                   disabled={busy}
                   onClick={handleGeneratePlan}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-terracotta-600 hover:bg-terracotta-500 text-ivory-100 text-xs font-medium"
                 >
                   {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowRight className="w-3.5 h-3.5" />}
                   Generate Migration Plan
@@ -296,17 +308,17 @@ export default function NewMigration() {
 
               <div className="space-y-2">
                 {scanResult.detected_calls.map((c) => (
-                  <div key={c.id} className="p-3 rounded-lg bg-surface-950 border border-slate-800 text-xs space-y-1">
+                  <div key={c.id} className="p-3 rounded-lg bg-surface-950 border border-surface-700 text-xs space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-emerald-400">
+                      <span className="font-mono text-sage-400">
                         {c.file_path}:{c.line_number}
                       </span>
-                      <span className="text-slate-400">{c.call_type}</span>
+                      <span className="text-ivory-400">{c.call_type}</span>
                     </div>
-                    <div className="text-slate-200">
-                      <code>{c.old_api}</code> → <code className="text-emerald-400">{c.suggested_new_api || 'MANUAL REVIEW'}</code>
+                    <div className="text-ivory-200">
+                      <code>{c.old_api}</code> → <code className="text-sage-400">{c.suggested_new_api || 'MANUAL REVIEW'}</code>
                     </div>
-                    <pre className="text-[11px] text-slate-400 font-mono bg-surface-900 p-2 rounded">
+                    <pre className="text-[11px] text-ivory-400 font-mono bg-surface-900 p-2 rounded">
                       {c.code_snippet}
                     </pre>
                   </div>
@@ -320,11 +332,11 @@ export default function NewMigration() {
 
         {/* STEP 6 */}
         {step === 6 && planResult && (
-          <div className="bg-surface-900 border border-slate-800 rounded-xl p-5 space-y-4">
+          <div className="bg-surface-900 border border-surface-700 rounded-xl p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-slate-100">Migration Plan</h2>
-                <p className="text-xs text-slate-400">
+                <h2 className="text-sm font-semibold text-ivory-100">Migration Plan</h2>
+                <p className="text-xs text-ivory-400">
                   {planResult.summary?.auto_patchable || 0} auto-patchable • {planResult.summary?.needs_human_review || 0} needing human review
                 </p>
               </div>
@@ -332,7 +344,7 @@ export default function NewMigration() {
                 type="button"
                 disabled={busy}
                 onClick={handleStartMigration}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-terracotta-600 hover:bg-terracotta-500 text-ivory-100 text-sm font-medium"
               >
                 {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
                 Execute Migration & Self-Healing Tests
@@ -341,19 +353,19 @@ export default function NewMigration() {
 
             <div className="space-y-2">
               {planResult.plan_items.map((item) => (
-                <div key={item.id} className="p-3 rounded-lg bg-surface-950 border border-slate-800 text-xs flex items-start justify-between gap-4">
+                <div key={item.id} className="p-3 rounded-lg bg-surface-950 border border-surface-700 text-xs flex items-start justify-between gap-4">
                   <div className="space-y-1">
-                    <div className="font-mono text-emerald-400">
+                    <div className="font-mono text-sage-400">
                       {item.file_path}:{item.line_number}
                     </div>
-                    <div className="text-slate-200">{item.reason}</div>
-                    <div className="text-slate-500">Evidence: {item.changelog_evidence}</div>
+                    <div className="text-ivory-200">{item.reason}</div>
+                    <div className="text-ivory-500">Evidence: {item.changelog_evidence}</div>
                   </div>
                   <div className="text-right shrink-0">
-                    <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-medium">
+                    <span className="px-2 py-0.5 rounded bg-surface-800 text-ivory-300 font-medium">
                       {item.risk_rating}
                     </span>
-                    <div className="text-[11px] text-slate-400 mt-1">{item.confidence_score}%</div>
+                    <div className="text-[11px] text-ivory-400 mt-1">{item.confidence_score}%</div>
                   </div>
                 </div>
               ))}
@@ -375,7 +387,7 @@ export default function NewMigration() {
         {step === 9 && migrationState && (
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-emerald-400 text-sm font-medium">
+              <div className="flex items-center gap-2 text-sage-400 text-sm font-medium">
                 <CheckCircle2 className="w-5 h-5" />
                 Migration pipeline finished ({migrationState.status})
               </div>
@@ -383,7 +395,7 @@ export default function NewMigration() {
                 <button
                   type="button"
                   onClick={handleRollback}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/30 text-xs text-rose-300"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-coral-500/15 hover:bg-coral-500/25 border border-coral-500/30 text-xs text-coral-300"
                 >
                   <RotateCcw className="w-3.5 h-3.5" /> Rollback Workspace
                 </button>
@@ -391,7 +403,7 @@ export default function NewMigration() {
                   <button
                     type="button"
                     onClick={() => setStep(10)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs text-white font-medium"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-terracotta-600 hover:bg-terracotta-500 text-xs text-ivory-100 font-medium"
                   >
                     <FileBarChart2 className="w-3.5 h-3.5" /> View & Download Report
                   </button>
