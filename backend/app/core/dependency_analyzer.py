@@ -17,9 +17,13 @@ def build_dependency_graph(
     # Map module stem -> file_path for internal edges
     module_lookup: Dict[str, str] = {}
     for fp in all_files:
-        mod = fp[:-3].replace("/", ".")
+        stem = fp.rsplit(".", 1)[0]
+        mod = stem.replace("/", ".")
         module_lookup[mod] = fp
-        module_lookup[fp.rsplit("/", 1)[-1][:-3]] = fp
+        module_lookup[stem] = fp
+        module_lookup[f"./{stem}"] = fp
+        module_lookup[f"@/{stem.removeprefix('src/')}"] = fp
+        module_lookup[stem.rsplit("/", 1)[-1]] = fp
 
     nodes: List[Dict[str, Any]] = []
     edges: List[Dict[str, str]] = []
@@ -28,7 +32,12 @@ def build_dependency_graph(
     for fp in all_files:
         imports = imports_map.get(fp, [])
         for imp in imports:
-            target_file = module_lookup.get(imp) or module_lookup.get(imp.split(".")[0])
+            imp_tail = imp.lstrip("./").rsplit("/", 1)[-1]
+            target_file = (
+                module_lookup.get(imp)
+                or module_lookup.get(imp_tail)
+                or module_lookup.get(imp.split(".")[0])
+            )
             if target_file and target_file != fp:
                 edges.append({"source": fp, "target": target_file, "label": "imports"})
                 if target_file in affected_files:

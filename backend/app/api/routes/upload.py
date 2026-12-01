@@ -24,7 +24,12 @@ def build_file_tree(root_dir: Path) -> List[Dict[str, Any]]:
         rel = p.relative_to(root_dir).as_posix()
         if should_ignore_relpath(rel):
             continue
-        items.append({"path": rel, "size": p.stat().st_size, "is_python": rel.endswith(".py")})
+        items.append({
+            "path": rel,
+            "size": p.stat().st_size,
+            "is_python": rel.endswith(".py"),
+            "is_source": p.suffix.lower() in {".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".go", ".java"},
+        })
     return items
 
 

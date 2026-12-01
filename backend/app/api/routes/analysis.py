@@ -37,6 +37,7 @@ def scan_repository_endpoint(req: ScanRequest, db: Session = Depends(get_db)):
     return {
         "repository_id": repo.id,
         "files_analysed": scan_res["files_analysed"],
+        "languages_detected": scan_res.get("languages_detected", {}),
         "syntax_errors": scan_res["syntax_errors"],
         "detected_calls": scan_res["detected_calls"],
         "imports_map": scan_res["imports_map"],

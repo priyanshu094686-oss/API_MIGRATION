@@ -1,12 +1,25 @@
-"""Python AST-based code scanner for detecting deprecated API calls, imports, and parameters."""
+"""Multi-language static code scanner (Python AST + JS/TS/Go/Java structured scanners)."""
 
 import ast
+import re
 import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from app.models.schemas import ChangelogChange, DetectedCall
 from app.security.validator import should_ignore_relpath
+
+SUPPORTED_EXTENSIONS: Dict[str, str] = {
+    ".py": "python",
+    ".js": "javascript",
+    ".jsx": "javascript",
+    ".mjs": "javascript",
+    ".cjs": "javascript",
+    ".ts": "typescript",
+    ".tsx": "typescript",
+    ".go": "go",
+    ".java": "java",
+}
 
 
 def _get_dotted_name(node: ast.AST) -> Optional[str]:
@@ -43,7 +56,6 @@ class _ASTFileVisitor(ast.NodeVisitor):
                 continue
             if symbol == ch.old_api:
                 return ch
-            # Match trailing method/attribute (e.g., client.old_method matches self.client.old_method or sdk.old_method)
             if "." in ch.old_api:
                 old_tail = ch.old_api.split(".")[-1]
                 if symbol.endswith(f".{old_tail}") or symbol == old_tail:
@@ -160,43 +172,142 @@ class _ASTFileVisitor(ast.NodeVisitor):
         self.generic_visit(node)
 
 
+def _scan_generic_source(
+    rel_path: str,
+    source: str,
+    language: str,
+    changes: List[ChangelogChange],
+) -> tuple[List[str], List[DetectedCall]]:
+    """Structured line-by-line scanner for JS/TS/Go/Java imports and API calls."""
+    lines = source.splitlines()
+    imports: List[str] = []
+    detected: List[DetectedCall] = []
+    current_func: Optional[str] = None
+
+    func_re = re.compile(
+        r"(?:export\s+)?(?:async\s+)?(?:function\s+([A-Za-z_][A-Za-z0-9_]*)|const\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(?:async\s*)?\(|func\s+(?:\([^)]+\)\s*)?([A-Za-z_][A-Za-z0-9_]*)|(?:public|private|protected)?\s*(?:static\s+)?[A-Za-z0-9_<>\[\]]+\s+([A-Za-z_][A-Za-z0-9_]*)\s*\()"
+    )
+    js_import_re = re.compile(r"""(?:import\s+.*?\s+from\s+['"]([^'"]+)['"]|require\(\s*['"]([^'"]+)['"]\s*\))""")
+    go_import_re = re.compile(r"""^\s*(?:import\s+)?['"]([^'"]+)['"]""")
+    java_import_re = re.compile(r"""^\s*import\s+(?:static\s+)?([A-Za-z0-9_.]+)\s*;""")
+
+    for lineno, line in enumerate(lines, start=1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith(("//", "/*", "*")):
+            continue
+
+        fm = func_re.search(line)
+        if fm:
+            current_func = next((g for g in fm.groups() if g), current_func)
+
+        # Collect imports
+        if language in ("javascript", "typescript"):
+            for m in js_import_re.finditer(line):
+                imp = m.group(1) or m.group(2)
+                if imp:
+                    imports.append(imp)
+        elif language == "go":
+            gm = go_import_re.match(line)
+            if gm:
+                imports.append(gm.group(1))
+        elif language == "java":
+            jm = java_import_re.match(line)
+            if jm:
+                imports.append(jm.group(1))
+
+        # Match changelog rules against imports and calls
+        for ch in changes:
+            old_api = ch.old_api
+            is_import_line = stripped.startswith("import ") or "require(" in line
+            if ch.change_type == "import_changed" and not is_import_line:
+                continue
+
+            matched = False
+            if old_api in line:
+                # Ensure word boundary around symbol
+                if re.search(rf"(?<![A-Za-z0-9_]){re.escape(old_api)}(?![A-Za-z0-9_])", line):
+                    matched = True
+            elif "." in old_api and not is_import_line:
+                tail = old_api.split(".")[-1]
+                if re.search(rf"\.{re.escape(tail)}\s*\(", line):
+                    matched = True
+
+            if matched:
+                detected.append(
+                    DetectedCall(
+                        id=str(uuid.uuid4())[:8],
+                        file_path=rel_path,
+                        line_number=lineno,
+                        col_offset=max(0, line.find(old_api)),
+                        end_line_number=lineno,
+                        call_type="import" if is_import_line else "attribute_call",
+                        old_api=old_api,
+                        new_api=ch.new_api,
+                        suggested_new_api=ch.new_api,
+                        param_changes=dict(ch.param_renames),
+                        containing_function=current_func,
+                        code_snippet=line,
+                        evidence=ch.evidence,
+                        safe_to_transform=ch.new_api is not None and ch.change_type != "removed",
+                        notes=ch.description or f"[{language}] Matched `{old_api}`",
+                    )
+                )
+
+    return sorted(set(imports)), detected
+
+
 def scan_repository(
     repo_dir: Path,
     changes: Optional[List[ChangelogChange]] = None,
 ) -> Dict[str, Any]:
-    """Scan all Python files in repo_dir using Python AST."""
+    """Scan Python, JavaScript, TypeScript, Go, and Java files in repo_dir."""
     changes = changes or []
     files_analysed = 0
     syntax_errors: List[Dict[str, Any]] = []
     all_detected: List[DetectedCall] = []
     imports_map: Dict[str, List[str]] = {}
+    languages_detected: Dict[str, int] = {}
 
-    for py_file in sorted(repo_dir.rglob("*.py")):
-        rel_path = py_file.relative_to(repo_dir).as_posix()
+    for src_file in sorted(repo_dir.rglob("*")):
+        if not src_file.is_file():
+            continue
+        lang = SUPPORTED_EXTENSIONS.get(src_file.suffix.lower())
+        if not lang:
+            continue
+
+        rel_path = src_file.relative_to(repo_dir).as_posix()
         if should_ignore_relpath(rel_path):
             continue
 
         files_analysed += 1
-        try:
-            source = py_file.read_text(encoding="utf-8", errors="replace")
-            tree = ast.parse(source, filename=rel_path)
-        except SyntaxError as exc:
-            syntax_errors.append(
-                {
-                    "file_path": rel_path,
-                    "line": exc.lineno or 0,
-                    "message": str(exc.msg),
-                }
-            )
-            continue
+        languages_detected[lang] = languages_detected.get(lang, 0) + 1
+        source = src_file.read_text(encoding="utf-8", errors="replace")
 
-        visitor = _ASTFileVisitor(rel_path, source.splitlines(), changes)
-        visitor.visit(tree)
-        imports_map[rel_path] = sorted(set(visitor.imports))
-        all_detected.extend(visitor.detected)
+        if lang == "python":
+            try:
+                tree = ast.parse(source, filename=rel_path)
+            except SyntaxError as exc:
+                syntax_errors.append(
+                    {
+                        "file_path": rel_path,
+                        "line": exc.lineno or 0,
+                        "message": str(exc.msg),
+                    }
+                )
+                continue
+
+            visitor = _ASTFileVisitor(rel_path, source.splitlines(), changes)
+            visitor.visit(tree)
+            imports_map[rel_path] = sorted(set(visitor.imports))
+            all_detected.extend(visitor.detected)
+        else:
+            file_imports, file_detected = _scan_generic_source(rel_path, source, lang, changes)
+            imports_map[rel_path] = file_imports
+            all_detected.extend(file_detected)
 
     return {
         "files_analysed": files_analysed,
+        "languages_detected": languages_detected,
         "syntax_errors": syntax_errors,
         "detected_calls": [d.model_dump() for d in all_detected],
         "imports_map": imports_map,

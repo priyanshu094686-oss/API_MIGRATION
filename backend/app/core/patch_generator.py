@@ -136,18 +136,56 @@ def generate_patches_for_workspace(
         explanations: List[str] = []
         evidences: List[str] = []
 
-        # Step 1: Deterministic LibCST transformation
-        try:
-            cst_tree = cst.parse_module(original_code)
-            transformer = _LibCSTMigrationTransformer(changes)
-            transformed_tree = cst_tree.visit(transformer)
-            candidate = transformed_tree.code
-            if candidate != original_code:
-                modified_code = candidate
-                explanations.extend(dict.fromkeys(transformer.applied_descriptions))
-                evidences.extend(dict.fromkeys(transformer.applied_evidence))
-        except Exception as exc:
-            explanations.append(f"LibCST transform skipped: {exc}")
+        # Step 1: Deterministic LibCST transformation for Python, or targeted AST-line transformation for JS/TS/Go/Java
+        if rel_path.endswith(".py"):
+            try:
+                cst_tree = cst.parse_module(original_code)
+                transformer = _LibCSTMigrationTransformer(changes)
+                transformed_tree = cst_tree.visit(transformer)
+                candidate = transformed_tree.code
+                if candidate != original_code:
+                    modified_code = candidate
+                    explanations.extend(dict.fromkeys(transformer.applied_descriptions))
+                    evidences.extend(dict.fromkeys(transformer.applied_evidence))
+            except Exception as exc:
+                explanations.append(f"LibCST transform skipped: {exc}")
+        else:
+            import re
+            file_items = [p for p in plan_items if p["file_path"] == rel_path and p.get("proposed_new_api")]
+            target_lines = {item["line_number"] for item in file_items}
+            lines = original_code.splitlines(keepends=True)
+            changed_any = False
+            for idx, line in enumerate(lines):
+                lineno = idx + 1
+                if target_lines and lineno not in target_lines:
+                    continue
+                new_line = line
+                for ch in changes:
+                    if not ch.new_api:
+                        continue
+                    if ch.old_api in new_line:
+                        new_line = re.sub(
+                            rf"(?<![A-Za-z0-9_]){re.escape(ch.old_api)}(?![A-Za-z0-9_])",
+                            ch.new_api,
+                            new_line,
+                        )
+                    elif "." in ch.old_api and ch.change_type != "import_changed":
+                        old_tail = ch.old_api.split(".")[-1]
+                        new_tail = ch.new_api.split(".")[-1]
+                        new_line = re.sub(rf"\.{re.escape(old_tail)}(?=\s*\()", f".{new_tail}", new_line)
+                    for old_kw, new_kw in (ch.param_renames or {}).items():
+                        new_line = re.sub(rf"\b{re.escape(old_kw)}\s*:", f"{new_kw}:", new_line)
+                    if new_line != line:
+                        explanations.append(f"Migrated `{ch.old_api}` -> `{ch.new_api}` on line {lineno}")
+                        if ch.evidence:
+                            evidences.append(ch.evidence)
+                if new_line != line:
+                    lines[idx] = new_line
+                    changed_any = True
+            if changed_any:
+                modified_code = "".join(lines)
+                explanations = list(dict.fromkeys(explanations))
+                evidences = list(dict.fromkeys(evidences))
 
         # Step 2: Optional LLM refinement if no deterministic change happened and provider is active
         if modified_code == original_code and provider is not None:

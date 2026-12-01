@@ -36,4 +36,4 @@ def validate_patch(
         except SyntaxError as exc:
             return False, f"Syntax error in patched code at line {exc.lineno}: {exc.msg}"
 
-    return True, "AST and path validation passed."
+    return True, "Path and syntax validation passed."
